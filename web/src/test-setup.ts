@@ -83,6 +83,15 @@ if (!Range.prototype.getBoundingClientRect) {
   })
 }
 
+// jsdom 31 resolves the CSS animations of an element as it closes (jsdom 30
+// kept reporting the opening animation name), so Radix Presence and vaul wait
+// for an `animationend` event a test DOM never fires and leave closed dialogs
+// mounted. Report no animations at all, as a browser with reduced motion does.
+const noAnimationStyle = document.createElement('style')
+noAnimationStyle.textContent =
+  '*, *::before, *::after { animation: none !important; transition: none !important; }'
+document.head.appendChild(noAnimationStyle)
+
 window.requestAnimationFrame = (callback: FrameRequestCallback) =>
   window.setTimeout(() => callback(performance.now()), 0)
 window.cancelAnimationFrame = (handle: number) => window.clearTimeout(handle)

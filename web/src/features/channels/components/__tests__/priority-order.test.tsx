@@ -227,6 +227,15 @@ async function mount(view: 'table' | 'card' = 'card', enabled = true) {
   return { client, router }
 }
 
+// The channel fetch keeps drag mode disabled ("busy") until it settles, and a
+// faster test DOM can render the header before that answer arrives. Wait for
+// the control to become usable before a test focuses or clicks it.
+async function waitForDragMode() {
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Drag mode' })).toBeEnabled()
+  )
+}
+
 function orderInView() {
   return [...document.querySelectorAll<HTMLElement>('[data-sortable-id]')].map(
     (element) => element.dataset.sortableId
@@ -639,6 +648,7 @@ test.each(['table', 'card'] as const)(
   '%s reordering can be explicitly enabled and finished',
   async (view) => {
     await mount(view, false)
+    await waitForDragMode()
     const user = userEvent.setup()
     screen.getByRole('button', { name: 'Drag mode' }).focus()
     await user.keyboard('{Enter}')
@@ -684,6 +694,7 @@ test('the header places reorder before batch mode while shared display controls 
   const header = within(screen.getByRole('banner'))
   const toolbar = within(screen.getByRole('region', { name: 'Channels' }))
   const reorder = header.getByRole('button', { name: 'Drag mode' })
+  await waitForDragMode()
   reorder.focus()
   await user.tab()
   expect(header.getByRole('button', { name: 'Drag mode help' })).toHaveFocus()
